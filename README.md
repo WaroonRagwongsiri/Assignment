@@ -1,18 +1,22 @@
-# Task1:
+# Task2:
 
-1. สร้าง `public/index.html` สำหรับหน้า page ของเว็บไซต์
-2. สร้าง `package.json` เพื่อให้ `npm install` ติดตั้ง dependency และ `npm start` run คำสั่งเปิด `http-server` ของ Node.js เพื่อ serve ไฟล์ใน `public/`
-3. เขียน `Dockerfile` โดยเลือกใช้ `node:24-slim` เป็น Base Image เพราะตัด package ที่ไม่จำเป็นออกทำให้ขนาดเล็กกว่า `node:24` แต่ยังใช้ Debian (`glibc`) จึงมีปัญหา compatibility น้อยกว่า `alpine`
-4. Build Image ด้วยคำสั่ง:
-   ```bash
-   docker build -t myapp:v1 .
-   ```
-   - `-t myapp:v1`: กำหนดชื่อและ tag ของ Image
-   - `.`: ใช้ directory ปัจจุบันเป็น build context
-5. Run Container ด้วยคำสั่ง:
-   ```bash
-   docker run -d -p 3000:3000 --name myapp myapp:v1
-   ```
-   - `-d`: run Container แบบ detached mode
-   - `-p 3000:3000`: map port 3000 ของ host เข้ากับ port 3000 ของ Container
-   - `--name myapp`: กำหนดชื่อ Container เป็น `myapp`
+1. `nginx/default.conf` ให้ Reverse Proxy HTTPS ที่ port 443 ส่งไปที่ `myapp:3000`
+2. `docker-compose.yml` run `myapp` คู่กับ `nginx:alpine` พร้อม mount `./certbot` เข้า `/etc/letsencrypt`
+3. ผูก `127.0.0.1 got.ceboostup.com` ใน `/etc/hosts` เพื่อทดสอบ HTTPS บนเครื่องโดยไม่ใช้ Public IP
+4. ใช้ `certbot/dns-cloudflare` (Let's Encrypt DNS-01) ผ่าน Cloudflare API Token (`~/.secrets/cloudflare.ini`) เพื่อขอและเปลี่ยน SSL Certificate โดยไม่ต้องเปิด port 80
+5. **Task 2.1 (Script)**: `scripts/replace-ssl.sh` ขอ/เปลี่ยน cert แล้ว reload Nginx
+	```sh
+	./scripts/replace-ssl.sh
+	```
+6. **Task 2.2 (Ansible)**: `ansible/replace-ssl.yml` automate การเปลี่ยน cert แล้ว reload Nginx ผ่าน handler
+	```sh
+	ansible-playbook -i ansible/inventory.ini ansible/replace-ssl.yml
+	```
+7. เช็ก Serial Number ก่อน/หลังเปลี่ยน
+	```sh
+	openssl s_client -connect got.ceboostup.com:443 -servername got.ceboostup.com </dev/null 2>/dev/null | openssl x509 -noout -serial -dates
+	```
+8. ทดสอบ HTTPS
+	```sh
+	curl https://got.ceboostup.com
+	```

@@ -1,0 +1,29 @@
+services:
+  myapp:
+    build: .
+    image: myapp:v1
+    container_name: myapp
+
+  certbot:
+    image: certbot/dns-cloudflare
+    volumes:
+      - ./certbot:/etc/letsencrypt
+      - ${HOME}/.secrets/cloudflare.ini:/cf.ini:ro
+    command: >
+      certonly --dns-cloudflare --dns-cloudflare-credentials /cf.ini
+      --non-interactive --agree-tos --register-unsafely-without-email
+      --keep-until-expiring -d got.ceboostup.com
+
+  nginx:
+    image: nginx:alpine
+    container_name: nginx
+    ports:
+      - "443:443"
+    volumes:
+      - ./nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - ./certbot:/etc/letsencrypt:ro
+    depends_on:
+      myapp:
+        condition: service_started
+      certbot:
+        condition: service_completed_successfully

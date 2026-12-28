@@ -1,0 +1,11 @@
+- hosts: webservers
+  tasks:
+    - name: Renew SSL cert
+      command: docker compose run --rm -T certbot renew --force-renewal
+      args:
+        chdir: ~/docker-app
+      notify: Reload Nginx
+
+  handlers:
+    - name: Reload Nginx
+      command: docker exec nginx nginx -s reload
